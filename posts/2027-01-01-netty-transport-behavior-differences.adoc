@@ -124,21 +124,25 @@ HTTP/2 over TLS needs Application-Layer Protocol Negotiation (ALPN). On a curren
 
 If you rely on HTTP/2 over TLS, update to a JDK that includes native ALPN.
 
-=== Different classes and trace strings
+=== Tracing the Netty transport
 
-If you troubleshoot with trace, the Channel Framework trace specification does not capture Netty activity. To trace the Netty transport, include the Netty packages:
+If you troubleshoot with trace, the trace groups for the Channel Framework, such as `TCPChannel` and `HTTPChannel`, do not capture Netty activity. The `Netty` trace group covers the Liberty Netty transport. To trace HTTP and HTTP/2 requests, enable it together with the `HTTPDispatcher` and `GenericBNF` groups in your `server.xml` file:
 
-[source]
+[source,xml]
 ----
-*=info:com.ibm.ws.channel.*=all:io.openliberty.netty.*=all
+<logging traceSpecification="Netty=all:HTTPDispatcher=all:GenericBNF=all"
+         traceFileName="trace.log" maxFileSize="100" maxFiles="10" traceFormat="BASIC" />
 ----
 
-For a more complete picture that includes the Netty library itself and the protocol channels, use:
+For other scenarios, add the following to `Netty=all`:
 
-[source]
-----
-*=info:io.openliberty.netty.*=all:io.netty.*=all:com.ibm.ws.tcpchannel.*=all:com.ibm.ws.http.channel.*=all:com.ibm.ws.channel.ssl.*=all
-----
+* SSL/TLS and ALPN: `com.ibm.ws.channel.ssl.*=all:io.netty.handler.ssl.*=all`
+* WebSocket: `websockets=all`
+* SIP: `com.ibm.ws.sip.*=all`
+* JMS: `com.ibm.ws.sib.jfapchannel.*=all`
+* z/OS WOLA: `com.ibm.ws.zos.channel.wola.*=all`
+
+Netty metrics are not included in `Netty=all`, to avoid noise from counters. To trace them, use `io.openliberty.netty.metrics.*=all`.
 
 In `trace.log`, search for the Netty channel ID, which has the form `[id: 0x...]`, to follow the whole lifecycle of a single connection. Netty worker threads are named `nioEventLoopGroup-*`.
 
@@ -173,8 +177,8 @@ In `trace.log`, search for the Netty channel ID, which has the form `[id: 0x...]
 | Not supported. Native JDK ALPN is required for HTTP/2 over TLS.
 
 | Troubleshooting
-| `com.ibm.ws.tcpchannel.*` and `com.ibm.ws.channel.*` trace
-| `io.openliberty.netty.*` and `io.netty.*` trace
+| Channel Framework trace groups, such as `TCPChannel` and `HTTPChannel`
+| `Netty=all:HTTPDispatcher=all:GenericBNF=all`
 |===
 
 // // // // // // // //
